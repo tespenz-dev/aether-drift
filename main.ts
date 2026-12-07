@@ -71,7 +71,6 @@ function main() {
     game: 'AETHER DRIFT — A Deep-Space Expedition',
     author: 'Zhain Muchtar',
     builtBy: 'main.ts (Node 22 entrypoint)',
-    builtAt: new Date().toISOString(),
     entry: 'game/index.html',
     files,
   };
