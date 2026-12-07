@@ -65,3 +65,6 @@ browser (Continue button on the title screen).
 
 The builder did **not** register, log in, or submit anything — this folder is the
 built entry, ready to be submitted by its owner.
+[![make.fun](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/tespenz-dev/aether-drift/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/tespenz-dev/aether-drift/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
