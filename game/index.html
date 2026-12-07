@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AETHER DRIFT — A Deep-Space Expedition</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- Top HUD bar: resource figures -->
+  <header id="hud-top">
+    <div class="hud-title">AETHER DRIFT</div>
+    <div class="hud-resources">
+      <span class="res" id="res-fuel" title="Fuel — thrust burns fuel. Refuel at stations or gas giants.">⛽ FUEL <b>100</b></span>
+      <span class="res" id="res-hull" title="Hull integrity">🛡️ HULL <b>100</b></span>
+      <span class="res" id="res-credits" title="Credits — sell ore at stations">◈ CREDITS <b>250</b></span>
+      <span class="res" id="res-ore" title="Ore cargo — mine it from planets and asteroids">⛏️ ORE <b>0</b></span>
+      <span class="res" id="res-crystals" title="Xenocrystals — power the Aether Gate (need 6)">💠 CRYSTALS <b>0/6</b></span>
+      <span class="res" id="res-charted" title="Systems charted">🗺️ CHARTED <b>0/7</b></span>
+      <span class="res" id="res-time" title="Mission time">⏱️ <b>00:00</b></span>
+    </div>
+  </header>
+
+  <!-- Objective panel -->
+  <aside id="objective">
+    <h2>OBJECTIVE</h2>
+    <ol id="objective-list">
+      <li data-obj="chart">Chart all 7 planets <span class="obj-count">0/7</span></li>
+      <li data-obj="crystals">Collect 6 Xenocrystals <span class="obj-count">0/6</span></li>
+      <li data-obj="gate">Pass through the Aether Gate</li>
+    </ol>
+    <div id="context-hint">Fly with <b>W A S D</b> / arrows — or click a destination to autopilot.</div>
+  </aside>
+
+  <!-- Minimap -->
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="180" height="180"></canvas>
+    <div class="minimap-label">STAR MAP</div>
+  </div>
+
+  <!-- Captain's log -->
+  <section id="log-panel">
+    <h2>CAPTAIN'S LOG</h2>
+    <ul id="log-list"></ul>
+  </section>
+
+  <!-- Toast messages -->
+  <div id="toast"></div>
+
+  <!-- Interaction prompt -->
+  <div id="prompt" class="hidden"></div>
+
+  <!-- Mining / scan progress -->
+  <div id="action-bar" class="hidden">
+    <div id="action-label">SCANNING…</div>
+    <div class="bar"><div id="action-fill"></div></div>
+    <div id="action-sub"></div>
+  </div>
+
+  <!-- Title screen -->
+  <div id="screen-title" class="screen">
+    <div class="screen-inner">
+      <h1 class="game-logo">AETHER<br>DRIFT</h1>
+      <p class="tagline">A deep-space expedition &middot; chart the Reach, harvest its riches, and come home.</p>
+      <p class="story">Year 2187. The survey ship <i>SS Meridian Kestrel</i> has crossed the Aether Gate into the
+      uncharted Reach — seven worlds, two lonely stations, and a gate home that only wakes for six
+      Xenocrystals. Your fuel is finite. Your hull is thin. The log is yours to fill.</p>
+      <div class="controls-grid">
+        <div><b>W / ↑</b> thrust</div><div><b>A D / ← →</b> steer</div>
+        <div><b>S / ↓</b> brake</div><div><b>E</b> scan / mine (hold)</div>
+        <div><b>Click</b> autopilot</div><div><b>Wheel</b> zoom</div>
+        <div><b>B</b> rescue beacon</div><div><b>P</b> pause &nbsp; <b>M</b> sound</div>
+      </div>
+      <button id="btn-start" class="big-btn">▶ &nbsp;LAUNCH EXPEDITION</button>
+      <button id="btn-continue" class="big-btn secondary hidden">↻ &nbsp;CONTINUE SAVED EXPEDITION</button>
+      <p class="credit">An original game by Zhain Muchtar &middot; plays fully offline in your browser</p>
+    </div>
+  </div>
+
+  <!-- Pause screen -->
+  <div id="screen-pause" class="screen hidden">
+    <div class="screen-inner">
+      <h1>PAUSED</h1>
+      <p class="tagline">The Reach waits for no one — except right now.</p>
+      <button id="btn-resume" class="big-btn">▶ &nbsp;RESUME</button>
+      <button id="btn-restart-pause" class="big-btn secondary">↻ &nbsp;RESTART EXPEDITION</button>
+      <button id="btn-help-pause" class="big-btn secondary">? &nbsp;HOW TO PLAY</button>
+    </div>
+  </div>
+
+  <!-- Help screen -->
+  <div id="screen-help" class="screen hidden">
+    <div class="screen-inner">
+      <h1>HOW TO PLAY</h1>
+      <div class="help-body">
+        <p><b>Goal:</b> chart all 7 planets, collect 6 Xenocrystals, then fly through the glowing Aether Gate.</p>
+        <p><b>Fly:</b> W/↑ thrust, A/D steer, S brake, or click anywhere to autopilot there. Mouse wheel zooms.</p>
+        <p><b>Scan:</b> fly close to a planet and hold <b>E</b>. A scan charts the planet and reveals what it holds.</p>
+        <p><b>Mine:</b> near a charted planet or asteroid, hold <b>E</b> to drill. Watch the heat — release to cool, or your hull takes damage.</p>
+        <p><b>Trade:</b> dock at a station (fly into its ring) to sell ore, buy fuel and repair your hull.</p>
+        <p><b>Fuel:</b> thrust burns fuel. Gas giant Brume slowly refills it when you fly close. Out of fuel? Press <b>B</b> for a rescue tow (100 credits).</p>
+        <p><b>Hazards:</b> Pyrrhos burns, pirate drones ram, and the star itself is no place for a ship.</p>
+        <p><b>Score:</b> credits + discoveries + crystals, minus time. The best expeditions are fast and thorough.</p>
+      </div>
+      <button id="btn-help-close" class="big-btn">✓ &nbsp;GOT IT</button>
+    </div>
+  </div>
+
+  <!-- Station dock panel -->
+  <div id="screen-station" class="screen hidden">
+    <div class="screen-inner station-inner">
+      <h1 id="station-name">PORT MERIDIAN</h1>
+      <p class="tagline" id="station-desc">Trade post of the Reach.</p>
+      <div class="station-rows">
+        <div class="station-row"><span>Ore in cargo: <b id="st-ore">0</b> &times; 12 cr</span><button id="btn-sell" class="btn">SELL ALL ORE</button></div>
+        <div class="station-row"><span>Fuel: <b id="st-fuel">100</b>/100 — 1 cr per unit</span><button id="btn-fuel" class="btn">REFUEL FULL</button></div>
+        <div class="station-row"><span>Hull: <b id="st-hull">100</b>/100 — 2 cr per point</span><button id="btn-repair" class="btn">REPAIR FULL</button></div>
+        <div class="station-row"><span>Credits: <b id="st-credits">250</b></span><span class="muted">Xenocrystals cannot be bought.</span></div>
+      </div>
+      <button id="btn-undock" class="big-btn">⇪ &nbsp;UNDOCK &amp; FLY ON</button>
+    </div>
+  </div>
+
+  <!-- Victory screen -->
+  <div id="screen-win" class="screen hidden">
+    <div class="screen-inner">
+      <h1 class="win-title">THE GATE REMEMBERS YOU</h1>
+      <p class="tagline">Six crystals hum in the drive. Seven worlds carry your name in their charts. The Kestrel comes home.</p>
+      <div id="win-stats" class="end-stats"></div>
+      <button id="btn-again-win" class="big-btn">↻ &nbsp;FLY A NEW EXPEDITION</button>
+    </div>
+  </div>
+
+  <!-- Defeat screen -->
+  <div id="screen-lose" class="screen hidden">
+    <div class="screen-inner">
+      <h1 class="lose-title" id="lose-title">LOST IN THE REACH</h1>
+      <p class="tagline" id="lose-text">The Kestrel's light goes out among the stars.</p>
+      <div id="lose-stats" class="end-stats"></div>
+      <button id="btn-again-lose" class="big-btn">↻ &nbsp;TRY AGAIN</button>
+    </div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
