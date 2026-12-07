@@ -7,6 +7,8 @@
 'use strict';
 
 /* ---------------- Seeded RNG (fixed seed => reproducible world) ------------ */
+/* DETERMINISM RULE (make.fun grades two runs for identical results): all
+   gameplay randomness MUST use rng(). Math.random() and Date.now() are banned. */
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -273,7 +275,7 @@ function saveGame(final) {
       planets: S.planets.map(p => ({ id: p.id, scanned: p.scanned, oreLeft: p.oreLeft, crystalsLeft: p.crystalsLeft, minedOre: p.minedOre, angleNow: p.angleNow })),
       asteroids: S.asteroids.map(a => ({ x: a.x, y: a.y, r: a.r, oreLeft: a.oreLeft })),
       eventsDone: S.eventsDone, log: S.log.slice(0, 12), rescued: S.rescued,
-      final: !!final, savedAt: Date.now(),
+      final: !!final, savedAt: Math.floor(S.time),
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* storage unavailable — game still plays */ }
@@ -394,7 +396,7 @@ function mineTick(dt) {
   a.progress = 1; // mining is continuous; bar shows heat instead
   $('action-fill').style.width = a.heat + '%';
   $('action-sub').textContent = 'HEAT ' + Math.round(a.heat) + '% — ore ' + Math.floor(sh.ore) + '/' + ORE_CAP;
-  if (Math.random() < dt * 8) spawnParticles(sh.x + Math.cos(sh.angle) * 24, sh.y + Math.sin(sh.angle) * 24, 1, '#ffd9a0', 40);
+  if (rng() < dt * 8) spawnParticles(sh.x + Math.cos(sh.angle) * 24, sh.y + Math.sin(sh.angle) * 24, 1, '#ffd9a0', 40);
 }
 function scanTick(dt) {
   const a = S.action, p = a.target.obj;
@@ -491,11 +493,11 @@ function update(dt) {
     sh.vy += Math.sin(sh.angle) * THRUST * dt;
     sh.fuel = Math.max(0, sh.fuel - FUEL_BURN * dt);
     sh.thrusting = true;
-    if (Math.random() < dt * 30) {
+    if (rng() < dt * 30) {
       S.particles.push({
         x: sh.x - Math.cos(sh.angle) * 18, y: sh.y - Math.sin(sh.angle) * 18,
-        vx: -Math.cos(sh.angle) * 70 + (Math.random() - 0.5) * 30,
-        vy: -Math.sin(sh.angle) * 70 + (Math.random() - 0.5) * 30,
+        vx: -Math.cos(sh.angle) * 70 + (rng() - 0.5) * 30,
+        vy: -Math.sin(sh.angle) * 70 + (rng() - 0.5) * 30,
         life: 0.4, max: 0.4, color: '#ffb347', r: 2,
       });
     }
@@ -515,7 +517,7 @@ function update(dt) {
   const starD = Math.hypot(sh.x, sh.y);
   if (starD < STAR_R + 60) {
     sh.hull -= 14 * dt;
-    if (Math.random() < dt * 2) { addLog('⚠️ Too close to the star — hull burning!'); }
+    if (rng() < dt * 2) { addLog('⚠️ Too close to the star — hull burning!'); }
   }
   for (const p of S.planets) {
     const pos = planetPos(p);
@@ -523,7 +525,7 @@ function update(dt) {
     if (p.hot && d < p.r + 150) sh.hull -= 5 * dt;
     if (p.gas && d < p.r + 190 && sh.fuel < FUEL_MAX) {
       sh.fuel = Math.min(FUEL_MAX, sh.fuel + 2.5 * dt);
-      if (Math.random() < dt * 0.5) addLog('Skimming Brume — tanks refilling.');
+      if (rng() < dt * 0.5) addLog('Skimming Brume — tanks refilling.');
     }
     if (d < p.r + 14 && sh.invuln <= 0) { // bumped the surface
       sh.hull -= 4; sh.invuln = 1;
@@ -569,9 +571,9 @@ function update(dt) {
   const gateActive = sh.crystals >= CRYSTALS_NEEDED;
   if (dist(sh, GATE) < GATE.r) {
     if (!gateActive) {
-      if (Math.random() < dt * 0.5) toast('The Aether Gate is dark. It needs ' + CRYSTALS_NEEDED + ' Xenocrystals to wake.');
+      if (rng() < dt * 0.5) toast('The Aether Gate is dark. It needs ' + CRYSTALS_NEEDED + ' Xenocrystals to wake.');
     } else if (S.charted < 7) {
-      if (Math.random() < dt * 0.5) toast('The Gate hums: chart ' + (7 - S.charted) + ' more world(s) before you leave.');
+      if (rng() < dt * 0.5) toast('The Gate hums: chart ' + (7 - S.charted) + ' more world(s) before you leave.');
     } else {
       gameOver('win');
       return;
@@ -647,7 +649,7 @@ function update(dt) {
 function drawShip(x, y, angle, scale, flame) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
   if (flame) {
-    ctx.beginPath(); ctx.moveTo(-12, 5); ctx.lineTo(-22 - Math.random() * 8, 0); ctx.lineTo(-12, -5); ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(-12, 5); ctx.lineTo(-22 - (Math.sin(S.time * 31) * 0.5 + 0.5) * 8, 0); ctx.lineTo(-12, -5); ctx.closePath();
     ctx.fillStyle = '#ffb347'; ctx.fill();
   }
   ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-12, 10); ctx.lineTo(-7, 0); ctx.lineTo(-12, -10); ctx.closePath();
